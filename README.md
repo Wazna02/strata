@@ -4,6 +4,15 @@ An interactive fossil dig site with a neon hologram look. Brush away the rock, i
 
 **Live demo:** https://wazna02.github.io/strata/
 
+<p align="center">
+  <img width="720" alt="Strata dig mode with a partly uncovered fossil glowing under a layer of rock" src="https://github.com/user-attachments/assets/7c684a0c-ac60-4848-a0e8-2b13f3693a08" />
+</p>
+
+<p align="center">
+  <img width="720" alt="Strata 3D wireframe mode showing a rotatable fossil mesh in cyan and violet" src="https://github.com/user-attachments/assets/38530e09-c484-47df-9e7f-dcb16b9ba0ad" />
+</p>
+
+
 ## Features
 - **Dig:** drag across the rock layer to uncover a fossil. It is identified once about 30% is exposed.
 - **3D wireframe mode:** rotate each fossil by dragging, or with the arrow keys.
