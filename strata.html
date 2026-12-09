@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Strata – dig up a fossil</title>
+<meta name="claude:search" content="An interactive fossil dig site. Brush away rock on a canvas to uncover eight fossils such as a trilobite, T. rex or Triceratops, spin each as a 3D wireframe, hear it with sound effects, then read facts, compare its size to a human and see where it sits in geologic time. Similar to a virtual excavation or paleontology explorer.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050b16;--fg:#dff7ff;--mut:#86a9bd;--line:rgba(94,242,255,.22);--acc:#5ef2ff;--card:rgba(12,34,56,.65);color-scheme:dark;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:920px;margin:0 auto;padding:20px 16px 48px}
+h1{font:600 2rem/1.1 "Iowan Old Style",Georgia,serif;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 18px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer}
+button[aria-pressed="true"]{border-color:var(--acc);box-shadow:inset 0 -3px 0 var(--acc)}
+button:focus-visible,canvas:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.stage{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#3b4540}
+.stage canvas{display:block;width:100%;height:auto}
+#rock{position:absolute;inset:0;touch-action:none;cursor:crosshair}
+.bar{display:flex;gap:10px;align-items:center;margin:10px 0 22px;flex-wrap:wrap}
+.prog{flex:1;min-width:140px;height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.pct{color:var(--mut);font-variant-numeric:tabular-nums;min-width:7ch}
+h2{font:600 1.6rem/1.2 "Iowan Old Style",Georgia,serif;margin:0}
+.latin{font-style:italic;color:var(--mut);margin:0 0 12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.grid div{background:var(--card);border-radius:8px;padding:10px 12px}
+.grid b{display:block;font-size:.8rem;color:var(--mut);font-weight:500}
+.fact{border-left:3px solid var(--acc);padding-left:12px;margin:14px 0}
+h3{font-size:1rem;margin:22px 0 6px}
+.row{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:.9rem}
+.row span:first-child{width:78px;color:var(--mut)}
+.row .b{height:12px;border-radius:3px;background:var(--acc);min-width:3px}
+.row .h{background:var(--mut)}
+.time{position:relative;display:flex;height:26px;border-radius:6px;overflow:hidden;font-size:.75rem}
+.time div{display:flex;align-items:center;justify-content:center;color:#fff}
+.mk{position:absolute;top:-6px;bottom:-6px;width:3px;background:var(--fg);border-radius:2px;transition:left .4s}
+.tl{display:flex;justify-content:space-between;color:var(--mut);font-size:.8rem;margin-top:8px}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
+body{background:radial-gradient(ellipse 80% 50% at 50% -5%,#0f4a63 0,transparent 70%),radial-gradient(ellipse 60% 40% at 100% 100%,#3b1470 0,transparent 70%),var(--bg);background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(rgba(94,242,255,.05) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,rgba(94,242,255,.05) 1px,transparent 1px) 0 0/44px 44px}
+main{position:relative}
+h1,h2,.tabs button{font-family:Orbitron,"Iowan Old Style",system-ui,sans-serif}
+h1{font-size:2.4rem;letter-spacing:.04em;background:linear-gradient(90deg,#5ef2ff,#a78bfa 55%,#ff6bd6);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 12px rgba(94,242,255,.5))}
+h2{font-size:1.5rem;color:#bffaff;text-shadow:0 0 14px rgba(94,242,255,.7)}
+button{background:rgba(94,242,255,.07);border-color:rgba(94,242,255,.35);backdrop-filter:blur(6px);transition:box-shadow .2s,border-color .2s}
+button:hover{border-color:#5ef2ff;box-shadow:0 0 14px rgba(94,242,255,.4)}
+button[aria-pressed="true"]{background:linear-gradient(180deg,rgba(94,242,255,.2),rgba(167,139,250,.2));border-color:#5ef2ff;box-shadow:0 0 18px rgba(94,242,255,.5),inset 0 -3px 0 #ff6bd6}
+.stage{background:radial-gradient(ellipse at 50% 100%,#0b3a52 0,#050b16 70%);border:1px solid rgba(94,242,255,.5);box-shadow:0 0 36px rgba(94,242,255,.25),inset 0 0 50px rgba(94,242,255,.12);transition:box-shadow .5s,border-color .5s}
+.stage.on{border-color:#ff6bd6;box-shadow:0 0 44px rgba(255,107,214,.35),inset 0 0 60px rgba(94,242,255,.2)}
+.stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px)}
+.stage::before{content:"";position:absolute;left:0;right:0;height:60px;z-index:2;pointer-events:none;background:linear-gradient(transparent,rgba(94,242,255,.22),transparent);animation:sweep 4.5s linear infinite}
+#fos{animation:flick 6s infinite}
+.prog i{background:linear-gradient(90deg,#5ef2ff,#a78bfa,#ff6bd6);box-shadow:0 0 10px #5ef2ff}
+.grid div{background:var(--card);border:1px solid var(--line);backdrop-filter:blur(8px)}
+.grid b{color:#5ef2ff}
+.fact{border-left:3px solid #ff6bd6;background:linear-gradient(90deg,rgba(255,107,214,.1),transparent);padding:8px 12px}
+.row .b{background:linear-gradient(90deg,#5ef2ff,#a78bfa);box-shadow:0 0 10px #5ef2ff}
+.row .h{background:#86a9bd;box-shadow:none}
+.mk{background:#fff;box-shadow:0 0 12px #5ef2ff,0 0 4px #fff}
+@keyframes sweep{from{top:-60px}to{top:100%}}
+#wire{position:absolute;inset:0;z-index:1;touch-action:none;cursor:grab;filter:drop-shadow(0 0 5px #5ef2ff)}
+#wire:active{cursor:grabbing}
+@keyframes flick{0%,100%{opacity:1}91%{opacity:1}93%{opacity:.78}95%{opacity:1}97%{opacity:.88}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Strata</h1>
+<p class="sub">Pick a specimen, brush away the rock, and see what you’ve found.</p>
+<div class="tabs" id="tabs" role="group" aria-label="Specimens"></div>
+<div class="tabs" id="mode" role="group" aria-label="View mode"><button data-m="dig" aria-pressed="true">Dig</button><button data-m="3d" aria-pressed="false">3D wireframe</button></div>
+<div class="stage">
+<canvas id="fos" width="600" height="380" role="img" aria-label="Fossil buried in rock"></canvas>
+<canvas id="wire" width="600" height="380" tabindex="0" style="display:none" aria-label="3D wireframe. Drag or use the arrow keys to rotate."></canvas>
+<canvas id="rock" width="600" height="380" tabindex="0" aria-label="Rock layer. Drag to brush it away, or press Enter to reveal everything."></canvas>
+</div>
+<div class="bar">
+<div class="prog"><i id="pb"></i></div><span class="pct" id="pct">0% dug</span>
+<button id="all">Reveal all</button><button id="snd" aria-pressed="true">Sound on</button><button id="rst">Bury again</button>
+</div>
+<section aria-live="polite">
+<h2 id="nm">Unidentified specimen</h2>
+<p class="latin" id="lt">Keep brushing to identify it.</p>
+<div id="info" hidden>
+<div class="grid">
+<div><b>Lived</b><span id="when"></span></div>
+<div><b>Where</b><span id="where"></span></div>
+<div><b>Size</b><span id="sz"></span></div>
+<div><b>Lifestyle</b><span id="life"></span></div>
+</div>
+<p id="desc"></p>
+<p class="fact" id="fact"></p>
+<h3>Size next to a person</h3>
+<div class="row"><span>Person</span><span class="b h" id="bh"></span><span>1.7 m</span></div>
+<div class="row"><span id="sn"></span><span class="b" id="bf"></span><span id="sl"></span></div>
+<h3>Where it sits in time</h3>
+<div class="time" id="time"><div style="flex:289;background:#4c7f8c">Paleozoic</div><div style="flex:186;background:#6d6a9a">Mesozoic</div><div style="flex:66;background:#9a6a55">Cenozoic</div><i class="mk" id="mk"></i></div>
+<div class="tl"><span>541 million years ago</span><span>today</span></div>
+</div>
+</section>
+</main>
+<script>
+const W=600,H=380,BONE="#0d4a66",LINE="#5ef2ff";
+const PO={trex:[{p:[[100,130],[250,90],[340,100],[530,160],[535,200],[470,215],[300,232],[200,262],[110,300],[70,230]],d:55},{p:[[130,292],[300,252],[500,232],[505,266],[310,302],[160,334]],d:45}],
+tri:[{p:[[70,120],[120,60],[200,70],[240,130],[330,140],[420,170],[470,210],[455,245],[400,250],[300,260],[220,280],[150,290],[90,240]],d:55},{p:[[250,110],[330,40],[345,48],[285,135]],d:10},{p:[[430,170],[470,110],[480,118],[460,185]],d:10},{p:[[300,265],[440,255],[470,280],[430,300],[330,300]],d:35}],
+smi:[{p:[[90,150],[220,95],[330,110],[430,170],[470,200],[450,240],[330,250],[230,270],[130,260],[80,210]],d:50},{p:[[395,240],[430,240],[418,340]],d:8},{p:[[160,262],[330,252],[420,270],[340,305],[200,310]],d:35}],
+dun:[{p:[[90,130],[250,90],[380,110],[470,170],[490,230],[430,260],[280,265],[130,250],[70,190]],d:60},{p:[[130,250],[300,268],[470,250],[470,290],[300,305],[170,300]],d:45}]};
+function pg(c,k){c.fillStyle=BONE;c.strokeStyle=LINE;c.lineWidth=3;PO[k].forEach(({p})=>{c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill();c.stroke()})}
+function ext(PS){const L=[];PS.forEach(({p,d})=>{const cx=p.reduce((s,q)=>s+q[0],0)/p.length,cy=p.reduce((s,q)=>s+q[1],0)/p.length,K=[[-1,.5],[-.5,.85],[0,1],[.5,.85],[1,.5]],R=K.map(([a,s])=>p.map(q=>[cx+(q[0]-cx)*s-300,cy+(q[1]-cy)*s-190,a*d]));R.forEach(r=>L.push([...r,r[0]]));p.forEach((_,i)=>L.push(R.map(r=>r[i])))});return L}
+const F=[
+{id:"ammonite",tab:"Ammonite",name:"Ammonite",latin:"Subclass Ammonoidea",mya:150,when:"Devonian to Cretaceous, about 410–66 million years ago",where:"Shallow and open seas worldwide",size:0.15,sl:"about 15 cm (typical)",life:"Swimming predator or scavenger",
+desc:"Ammonites had coiled, chambered shells. The animal lived in the outer chamber and used the sealed inner ones for buoyancy. Their rapid evolution makes them excellent index fossils for dating rock layers.",
+fact:"Ammonites were cephalopods, closer to squid and octopus than to the modern nautilus. They died out in the same extinction as the non-bird dinosaurs.",
+draw(c){c.translate(300,190);c.lineCap="round";let p=null;for(let t=0;t<=22;t+=.04){const r=3*Math.exp(.18*t),x=r*Math.cos(t),y=r*Math.sin(t);if(p){c.strokeStyle=BONE;c.lineWidth=r*.55;c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(x,y);c.stroke()}p=[x,y]}
+c.strokeStyle=LINE;c.lineWidth=2;for(let t=3;t<=22;t+=.28){const r=3*Math.exp(.18*t),a=r*.8,b=r*1.2;c.beginPath();c.moveTo(a*Math.cos(t),a*Math.sin(t));c.lineTo(b*Math.cos(t+.1),b*Math.sin(t+.1));c.stroke()}}},
+{id:"trilobite",tab:"Trilobite",name:"Trilobite",latin:"Class Trilobita",mya:450,when:"Cambrian to Permian, about 521–252 million years ago",where:"Ancient seafloors across the globe",size:0.05,sl:"1–10 cm for most species",life:"Bottom-dwelling scavenger and hunter",
+desc:"Trilobites were armored arthropods with a head shield, a segmented thorax and a tail shield. Over 20,000 species are known, and some could roll into a ball like a pill bug to defend themselves.",
+fact:"Their eyes used calcite crystal lenses, which makes them among the oldest known complex eyes. The lenses were preserved in stone for hundreds of millions of years.",
+draw(c){c.fillStyle=BONE;c.strokeStyle=LINE;c.lineWidth=3;const el=(x,y,a,b)=>{c.beginPath();c.ellipse(x,y,a,b,0,0,7);c.fill();c.stroke()};
+el(300,95,95,58);for(let i=0;i<9;i++){const y=150+i*19,w=88-i*3.5;c.beginPath();c.roundRect(300-w,y,w*2,22,10);c.fill();c.stroke()}
+el(300,335,58,38);c.fillStyle=LINE;c.globalAlpha=.35;c.beginPath();c.ellipse(300,215,22,130,0,0,7);c.fill();c.globalAlpha=1;
+c.beginPath();c.ellipse(300,90,26,38,0,0,7);c.stroke();c.fillStyle=LINE;[[232,82],[368,82]].forEach(([x,y])=>{c.beginPath();c.ellipse(x,y,12,16,0,0,7);c.fill()})}},
+{id:"megalodon",tab:"Megalodon tooth",name:"Megalodon tooth",latin:"Otodus megalodon",mya:15,when:"Miocene to Pliocene, about 23–3.6 million years ago",where:"Warm coastal seas worldwide",size:0.17,sl:"tooth up to about 17 cm; shark perhaps 15–18 m",life:"Apex predator, hunted whales",
+desc:"Sharks have skeletons of cartilage, which rarely fossilizes, so most of what we know about megalodon comes from teeth and a few vertebrae. Body size is estimated by comparing with living sharks.",
+fact:"Sharks shed thousands of teeth over a lifetime, which is why megalodon teeth are among the most common big fossils on beaches and in river beds.",
+draw(c){c.fillStyle=BONE;c.strokeStyle=LINE;c.lineWidth=3;c.beginPath();c.moveTo(215,335);c.quadraticCurveTo(245,190,305,45);c.quadraticCurveTo(365,190,395,335);c.closePath();c.fill();c.stroke();
+c.fillStyle=LINE;c.globalAlpha=.45;c.beginPath();c.moveTo(215,335);c.quadraticCurveTo(255,265,305,300);c.quadraticCurveTo(355,265,395,335);c.closePath();c.fill();c.globalAlpha=1;
+c.lineWidth=2;for(let i=0;i<26;i++){const t=i/26,x1=264+t*-14,y=60+i*8.5;c.beginPath();c.moveTo(250-0+t*-18+16,y);c.lineTo(246-t*18+16-5,y+4);c.stroke();c.beginPath();c.moveTo(360+t*18-16,y);c.lineTo(364+t*18-16+5,y+4);c.stroke()}}},
+{id:"trex",tab:"T. rex skull",name:"Tyrannosaurus rex skull",latin:"Tyrannosaurus rex",mya:67,when:"Late Cretaceous, about 68–66 million years ago",where:"Western North America",size:1.5,sl:"skull up to about 1.5 m; body about 12 m",life:"Apex predator and scavenger",
+desc:"The skull was deep and heavily built to withstand huge bite forces. The thick, banana-shaped teeth could crush bone, and forward-facing eyes gave it good depth perception.",
+fact:"The famous specimen “Sue” at Chicago’s Field Museum is about 90% complete and is one of the most complete T. rex skeletons ever found.",
+draw(c){c.fillStyle=BONE;c.strokeStyle=LINE;c.lineWidth=3;c.beginPath();[[100,130],[250,90],[340,100],[530,160],[535,200],[470,215],[300,232],[200,262],[110,300],[70,230]].forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill();c.stroke();
+c.beginPath();[[130,292],[300,252],[500,232],[505,266],[310,302],[160,334]].forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill();c.stroke();
+c.fillStyle=LINE;[[310,138,28,22],[410,165,42,20],[190,175,22,30]].forEach(([x,y,a,b])=>{c.beginPath();c.ellipse(x,y,a,b,0,0,7);c.fill()});
+c.fillStyle="#fff8e6";for(let x=380;x<520;x+=22){c.beginPath();c.moveTo(x,214);c.lineTo(x+16,214);c.lineTo(x+8,240);c.closePath();c.fill();c.stroke()}}},
+{id:"triceratops",tab:"Triceratops skull",name:"Triceratops skull",latin:"Triceratops horridus",mya:67,when:"Late Cretaceous, about 68–66 million years ago",where:"Western North America",size:2,sl:"skull up to about 2 m; body about 8–9 m",life:"Plant eater",
+desc:"Triceratops carried two long brow horns, a shorter nose horn and a broad bony frill. The skull is among the largest of any land animal, and the horns and frill may have been used for defense and display.",
+fact:"Its mouth held hundreds of shearing teeth packed into rows called dental batteries, which were replaced continuously as they wore down.",draw(c){pg(c,"tri");c.fillStyle=LINE;c.beginPath();c.ellipse(275,165,16,16,0,0,7);c.fill()}},
+{id:"smilodon",tab:"Saber-tooth skull",name:"Saber-toothed cat skull",latin:"Smilodon fatalis",mya:.5,when:"Pleistocene, about 2.5 million to 10,000 years ago",where:"North and South America",size:.3,sl:"skull about 30 cm; canines up to about 18 cm",life:"Ambush predator of large prey",
+desc:"Smilodon was not a tiger. It belonged to an extinct group of saber-toothed cats with a powerful neck and a jaw that opened extremely wide. Its long canines were strong along their length but thin, so it probably used them for a precise bite on prey it had already subdued.",
+fact:"The La Brea Tar Pits in Los Angeles have yielded thousands of Smilodon bones, because animals that came to scavenge trapped prey became stuck themselves.",draw(c){pg(c,"smi");c.fillStyle=LINE;c.beginPath();c.ellipse(300,160,26,24,0,0,7);c.fill()}},
+{id:"dunkleosteus",tab:"Dunkleosteus",name:"Dunkleosteus",latin:"Dunkleosteus terrelli",mya:370,when:"Late Devonian, about 382–358 million years ago",where:"Shallow seas, including North America and Morocco",size:5,sl:"about 4–6 m long",life:"Armored apex predator",
+desc:"Dunkleosteus was a placoderm, a fish with its head and front of the body covered in thick bony plates. Its fossils are mostly these plates, since the rest of the skeleton was cartilage.",
+fact:"It had no true teeth. Instead, sharp bony blades on the jaws ground against each other and stayed sharp as it fed.",draw(c){pg(c,"dun");c.fillStyle=LINE;c.beginPath();c.ellipse(350,160,18,18,0,0,7);c.fill();c.beginPath();c.moveTo(250,92);c.lineTo(300,258);c.stroke()}},
+{id:"urchin",tab:"Sea urchin",name:"Fossil sea urchin",latin:"Class Echinoidea",mya:90,when:"Ordovician to today, from about 450 million years ago",where:"Seafloors worldwide",size:.05,sl:"about 5 cm",life:"Slow grazer and burrower",
+desc:"Only the hard shell, called the test, usually fossilizes. It is built from tightly fitted calcite plates in a five-part radial pattern, with rows of tiny pores where the tube feet once poked out.",
+fact:"In parts of England, fossil urchins turned up in chalk and flint fields were kept as good luck charms and nicknamed shepherd’s crowns.",
+draw(c){c.translate(300,190);c.fillStyle=BONE;c.strokeStyle=LINE;c.lineWidth=3;c.beginPath();c.ellipse(0,0,160,150,0,0,7);c.fill();c.stroke();for(let k=0;k<5;k++){c.save();c.rotate(k*1.2566-1.5708);c.beginPath();c.ellipse(80,0,60,18,0,0,7);c.stroke();for(let j=0;j<7;j++){c.beginPath();c.moveTo(34+j*14,-12+Math.abs(j-3)*1.5);c.lineTo(34+j*14,12-Math.abs(j-3)*1.5);c.stroke()}c.restore()}c.fillStyle=LINE;c.beginPath();c.arc(0,0,10,0,7);c.fill()}}
+];
+const M3={
+ammonite(){const L=[],G=[];for(let i=0;i<=26;i++){const t=i*.85,r=3*Math.exp(.18*t),q=r*.45,g=[];for(let a=0;a<=12;a++){const u=a/12*6.283;g.push([r*Math.cos(t)+Math.cos(t)*Math.cos(u)*q,r*Math.sin(t)+Math.sin(t)*Math.cos(u)*q,Math.sin(u)*q*.9])}G.push(g);L.push(g)}for(let a=0;a<12;a+=2)L.push(G.map(g=>g[a]));return L},
+trilobite(){const L=[],G=[];for(let i=0;i<15;i++){const s=Math.sin(Math.PI*(i+.7)/15.4),y=-150+i*21,w=95*s,h=40*s+8,r=[];for(let a=0;a<=10;a++){const x=-w+a/10*2*w;r.push([x,y,-h*Math.sqrt(Math.max(0,1-(x/w)**2))])}G.push(r);L.push(r)}for(let a=0;a<=10;a+=2)L.push(G.map(r=>r[a]));return L},
+megalodon(){const L=[],G=[];for(let i=0;i<=14;i++){const f=i/14,y=145-f*290,w=(1-f)**.8*95+1,r=[];for(let a=0;a<=14;a++){const u=a/14*6.283;r.push([Math.cos(u)*w,y,Math.sin(u)*w*.35])}G.push(r);L.push(r)}for(let a=0;a<14;a+=2)L.push(G.map(r=>r[a]));return L},
+urchin(){const L=[],P=(p,u)=>[Math.cos(u)*Math.sin(p)*150,-Math.cos(p)*95,Math.sin(u)*Math.sin(p)*150];for(let i=1;i<9;i++){const r=[];for(let a=0;a<=20;a++)r.push(P(i/9*Math.PI,a/20*6.283));L.push(r)}for(let m=0;m<10;m++){const r=[];for(let i=0;i<=12;i++)r.push(P(i/12*Math.PI,m/10*6.283));L.push(r)}return L},
+trex:()=>ext(PO.trex),triceratops:()=>ext(PO.tri),smilodon:()=>ext(PO.smi),dunkleosteus:()=>ext(PO.dun)};
+const $=id=>document.getElementById(id),fos=$("fos"),rock=$("rock"),fc=fos.getContext("2d"),rc=rock.getContext("2d");
+let cur=0,found=false,last=null;
+function paintRock(){rc.globalCompositeOperation="source-over";rc.fillStyle="#141b30";rc.fillRect(0,0,W,H);
+for(let i=0;i<3000;i++){rc.fillStyle=`rgba(${Math.random()<.5?"0,0,0":"110,190,255"},${Math.random()*.18})`;const s=1+Math.random()*4;rc.fillRect(Math.random()*W,Math.random()*H,s,s)}
+rc.strokeStyle="rgba(94,242,255,.16)";rc.lineWidth=2;for(let y=40;y<H;y+=62){rc.beginPath();rc.moveTo(0,y);for(let x=0;x<=W;x+=60)rc.lineTo(x,y+Math.sin(x*.05+y)*6);rc.stroke()}}
+function load(i){cur=i;found=false;const f=F[i];fc.clearRect(0,0,W,H);const g=fc.createRadialGradient(300,300,20,300,200,360);g.addColorStop(0,"#0b3a52");g.addColorStop(1,"#050b16");fc.fillStyle=g;fc.fillRect(0,0,W,H);fc.strokeStyle="rgba(94,242,255,.55)";fc.lineWidth=2;[[190,14],[150,10],[110,7]].forEach(([a,b])=>{fc.beginPath();fc.ellipse(300,362,a*1.1,b,0,0,7);fc.stroke()});fc.save();fc.shadowColor="#5ef2ff";fc.shadowBlur=16;f.draw(fc);fc.restore();paintRock();
+document.querySelectorAll("#tabs button").forEach((b,j)=>b.setAttribute("aria-pressed",j===i));
+document.querySelector(".stage").classList.remove("on");$("info").hidden=true;$("nm").textContent="Unidentified specimen";$("lt").textContent="Keep brushing to identify it.";prog(0);if(mode==="3d")setMode("3d")}
+function prog(p){$("pb").style.width=p+"%";$("pct").textContent=p+"% dug"}
+function measure(){const d=rc.getImageData(0,0,W,H).data;let n=0,t=0;for(let i=3;i<d.length;i+=64){t++;if(d[i]<128)n++}const p=Math.round(n/t*100);prog(p);if(p>=30&&!found)identify()}
+function identify(){found=true;document.querySelector(".stage").classList.add("on");chime();const f=F[cur];$("nm").textContent=f.name;$("lt").textContent=f.latin;$("info").hidden=false;
+$("when").textContent=f.when;$("where").textContent=f.where;$("sz").textContent=f.sl;$("life").textContent=f.life;$("desc").textContent=f.desc;$("fact").textContent=f.fact;
+const m=Math.max(1.7,f.size);$("bh").style.width=1.7/m*60+"%";$("bf").style.width=f.size/m*60+"%";$("sn").textContent=f.tab;$("sl").textContent=f.size>=1?f.size+" m":Math.round(f.size*100)+" cm";
+$("mk").style.left=(541-f.mya)/541*100+"%"}
+function brush(e){const r=rock.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
+rc.globalCompositeOperation="destination-out";rc.lineCap="round";rc.lineWidth=46;rc.beginPath();rc.moveTo(last?last[0]:x,last?last[1]:y);rc.lineTo(x,y);rc.stroke();scratch(last?Math.hypot(x-last[0],y-last[1]):0);clearTimeout(st);st=setTimeout(()=>scratch(0),90);last=[x,y]}
+rock.addEventListener("pointerdown",e=>{aud();rock.setPointerCapture(e.pointerId);last=null;brush(e)});
+rock.addEventListener("pointermove",e=>{if(e.buttons||e.pressure>0&&e.pointerType==="touch")brush(e)});
+["pointerup","pointercancel"].forEach(t=>rock.addEventListener(t,()=>{last=null;measure()}));
+function reveal(){rc.clearRect(0,0,W,H);prog(100);if(!found)identify()}
+let mode="dig",yaw=.6,pit=-.25,drag=null,raf=0,model=[],ac,ng,nf,st,snd=true;
+const wc=$("wire"),wx=wc.getContext("2d"),rm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+function aud(){if(ac||!snd)return;try{ac=new(window.AudioContext||window.webkitAudioContext)();const b=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=ac.createBufferSource();s.buffer=b;s.loop=true;nf=ac.createBiquadFilter();nf.type="bandpass";nf.Q.value=.8;ng=ac.createGain();ng.gain.value=0;s.connect(nf);nf.connect(ng);ng.connect(ac.destination);s.start()}catch(e){ac=null}}
+function scratch(v){if(!ac||!snd)return;const t=ac.currentTime;ng.gain.setTargetAtTime(Math.min(.22,v/200),t,.02);nf.frequency.setTargetAtTime(1200+Math.min(v,60)*40,t,.03)}
+function tone(f,t0,d,ty,v){const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(ac.destination);o.start(t0);o.stop(t0+d)}
+function chime(){if(!ac||!snd)return;const t=ac.currentTime;[523,659,784,1047].forEach((f,i)=>tone(f,t+i*.09,.5,"sine",.09))}
+function sweep(){if(!ac||!snd)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type="sawtooth";o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(1400,t+.4);g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.0001,t+.45);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.5)}
+function frame(){if(mode!=="3d")return;if(!drag&&!rm)yaw+=.008;wx.clearRect(0,0,W,H);const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit),n=model.length;wx.lineWidth=1.5;wx.lineJoin="round";
+model.forEach((l,i)=>{wx.strokeStyle=`hsl(${180+i/n*110},100%,68%)`;wx.beginPath();l.forEach(([x,y,z],j)=>{const X=x*cy+z*sy,Z0=-x*sy+z*cy,Y=y*cp-Z0*sp,Z=y*sp+Z0*cp,s=700/(700+Z);j?wx.lineTo(300+X*s,190+Y*s):wx.moveTo(300+X*s,190+Y*s)});wx.stroke()});
+wx.fillStyle="rgba(223,247,255,.6)";wx.font="13px system-ui";wx.fillText("Drag to rotate",14,H-14);raf=requestAnimationFrame(frame)}
+function setMode(m){cancelAnimationFrame(raf);if(m==="3d"){mode="3d";reveal();model=M3[F[cur].id]();rock.style.display="none";fos.style.visibility="hidden";wc.style.display="block";sweep();frame()}else{mode="dig";wc.style.display="none";rock.style.display="";fos.style.visibility=""}document.querySelectorAll("#mode button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m))}
+document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{aud();setMode(b.dataset.m)});
+wc.addEventListener("pointerdown",e=>{wc.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY]});
+wc.addEventListener("pointermove",e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.01;pit=Math.max(-1.4,Math.min(1.4,pit+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY]});
+["pointerup","pointercancel"].forEach(t=>wc.addEventListener(t,()=>drag=null));
+wc.addEventListener("keydown",e=>{if(e.key==="ArrowLeft")yaw-=.2;if(e.key==="ArrowRight")yaw+=.2;if(e.key==="ArrowUp")pit-=.15;if(e.key==="ArrowDown")pit+=.15});
+$("snd").onclick=()=>{snd=!snd;aud();if(ng)ng.gain.value=0;$("snd").textContent=snd?"Sound on":"Sound off";$("snd").setAttribute("aria-pressed",snd)};
+$("all").onclick=reveal;$("rst").onclick=()=>{setMode("dig");load(cur)};
+rock.addEventListener("keydown",e=>{if(e.key==="Enter")reveal()});
+F.forEach((f,i)=>{const b=document.createElement("button");b.textContent=f.tab;b.onclick=()=>load(i);$("tabs").appendChild(b)});
+load(0);
+</script>
+</body>
+</html>
